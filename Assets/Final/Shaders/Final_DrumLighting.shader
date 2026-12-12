@@ -9,6 +9,11 @@ Shader "CG/Final_DrumLighting"
         _DiffuseStrength ("Diffuse Strength", Range(0, 2)) = 1
         _SpecularStrength ("Specular Strength", Range(0, 2)) = 0.5
         _Shininess ("Shininess", Range(1, 128)) = 32
+
+        // Rim Lighting
+        _RimColor ("Rim Color", Color) = (1, 0.65, 0.3, 1)
+        _RimPower ("Rim Power", Range(0.5, 8)) = 3
+        _RimStrength ("Rim Strength", Range(0, 2)) = 0.5
     }
 
     SubShader
@@ -38,6 +43,10 @@ Shader "CG/Final_DrumLighting"
                 float _DiffuseStrength;
                 float _SpecularStrength;
                 float _Shininess;
+
+                float4 _RimColor;
+                float _RimPower;
+                float _RimStrength;
             CBUFFER_END
 
             struct Attributes
@@ -104,8 +113,20 @@ Shader "CG/Final_DrumLighting"
                     _SpecularStrength *
                     NdotL;
 
+                // Rim Lighting
+                float rimFactor =
+                    1.0 - saturate(dot(N, V));
+
+                float rim =
+                    pow(rimFactor, _RimPower);
+
+                float3 rimLighting =
+                    _RimColor.rgb *
+                    rim *
+                    _RimStrength;
+
                 float3 finalColor =
-                    ambient + diffuse + specular;
+                    ambient + diffuse + specular + rimLighting;
 
                 return half4(finalColor, 1);
             }

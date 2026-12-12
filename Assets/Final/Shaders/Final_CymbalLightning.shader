@@ -10,6 +10,11 @@ Shader "CG/Final_CymbalLighting"
 
         _ReflectionStrength ("Reflection Strength", Range(0, 1)) = 0.3
         _ReflectionSmoothness ("Reflection Smoothness", Range(0, 1)) = 0.8
+
+        // Fresnel Lighting
+        _FresnelColor ("Fresnel Color", Color) = (1, 0.85, 0.55, 1)
+        _FresnelPower ("Fresnel Power", Range(0.5, 8)) = 3
+        _FresnelStrength ("Fresnel Strength", Range(0, 2)) = 0.5
     }
 
     SubShader
@@ -31,7 +36,7 @@ Shader "CG/Final_CymbalLighting"
 
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS
-            
+
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
 
@@ -46,6 +51,10 @@ Shader "CG/Final_CymbalLighting"
                 float _Ambient;
                 float _ReflectionStrength;
                 float _ReflectionSmoothness;
+
+                float4 _FresnelColor;
+                float _FresnelPower;
+                float _FresnelStrength;
             CBUFFER_END
 
             struct Attributes
@@ -122,11 +131,24 @@ Shader "CG/Final_CymbalLighting"
                         GetNormalizedScreenSpaceUV(input.positionCS)
                     );
 
+                // Fresnel Lighting
+                float fresnelFactor =
+                    1.0 - saturate(dot(N, V));
+
+                float fresnel =
+                    pow(fresnelFactor, _FresnelPower);
+
+                float3 fresnelLighting =
+                    _FresnelColor.rgb *
+                    fresnel *
+                    _FresnelStrength;
+
                 float3 finalColor =
                     ambient +
                     diffuse +
                     specular +
-                    reflection * _ReflectionStrength;
+                    reflection * _ReflectionStrength +
+                    fresnelLighting;
 
                 return half4(finalColor, 1);
             }
